@@ -502,6 +502,9 @@ func (g *WriteGate) Diagnostics(ctx context.Context) map[string]any {
 	if ctx == nil {
 		ctx = context.Background()
 	}
+	if ctx.Err() != nil {
+		return nil
+	}
 	reply := make(chan map[string]any, 1)
 	select {
 	case g.diagCh <- reply:
