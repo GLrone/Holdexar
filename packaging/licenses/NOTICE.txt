@@ -1,0 +1,33 @@
+Holdexar
+Copyright (c) Holdexar contributors
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU General Public License (LICENSE) for more details.
+
+Corresponding Source (GPL-3.0 Section 6):
+The complete corresponding source code for this release is publicly available at:
+  https://github.com/GLrone/Holdexar
+
+Third-Party Components & Licenses:
+- Complete copyright notices, license texts, and Apache-2.0 NOTICE files for
+  statically linked Go modules, bundled frontend libraries, and bundled web fonts
+  (Inter and JetBrains Mono under SIL Open Font License 1.1) are provided in
+  THIRD_PARTY_LICENSES.txt.
+- Optional external proxy core (mihomo, GPL-3.0): not bundled in this package;
+  license text and upstream source link are provided under assets/clash/.
+- Windows WebView2 Runtime: invoked dynamically via system-installed runtime
+  components (GPL-3.0 Section 1 System Libraries); Microsoft WebView2Loader.dll
+  is not embedded in the executable.
+
+Trademarks & Data Attribution:
+Holdexar is an independent open-source project and is not affiliated with,
+sponsored by, or endorsed by Valve Corporation (Steam), Epic Games, Inc.,
+or Humble Bundle, Inc. All product names, logos, and trademarks are property
+of their respective owners.

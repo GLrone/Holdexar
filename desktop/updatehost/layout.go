@@ -1,0 +1,295 @@
+//go:build windows
+
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"time"
+
+	"holdexar/hostkit"
+)
+
+const (
+	appName          = "Holdexar"
+	appSlug          = "holdexar"
+	stateDirName     = "state"
+	currentStateFile = "current.json"
+	transactionF     = "transaction.json"
+	versionsDir      = "versions"
+	dataDirName      = "data"
+	envPrefix        = "HOLDEXAR_"
+
+	stageStaged           = "staged"
+	stageSwitching        = "switching"
+	stageVerifying        = "verifying"
+	stageCommitted        = "committed"
+	stageRolledBack       = "rolled_back"
+	stageRecoveryRequired = "recovery_required" // 恢复失败需人工处理的第六态（fail-closed 保留现场）
+
+	updateDataProtocol = 1
+)
+
+func fileExists(path string) bool {
+	info, err := os.Lstat(path)
+	return err == nil && info.Mode().IsRegular()
+}
+
+func getVersionDir(root, version string) string {
+	dir, _ := hostkit.VersionDir(root, version)
+	return dir
+}
+
+func getVersionExe(root, version string) (string, error) {
+	dir, err := hostkit.VersionDir(root, version)
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, appName+".exe"), nil
+}
+
+func readCurrentState(root string) (map[string]any, error) {
+	raw, err := os.ReadFile(filepath.Join(root, stateDirName, currentStateFile))
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	var fields map[string]any
+	if err := json.Unmarshal(raw, &fields); err != nil {
+		return nil, fmt.Errorf("程序指向记录无法读取: %w", err)
+	}
+	return fields, nil
+}
+
+func stateString(state map[string]any, key string) string {
+	if state == nil {
+		return ""
+	}
+	value, _ := state[key].(string)
+	return value
+}
+
+func writeCurrentState(root, version string, lastKnownGood string, extra map[string]any) error {
+	previous, _ := readCurrentState(root)
+	payload := map[string]any{}
+	for key, value := range previous {
+		payload[key] = value
+	}
+	payload["version"] = version
+	payload["installedAt"] = float64(time.Now().UnixNano()) / 1e9
+	if lastKnownGood != "" {
+		payload["lastKnownGood"] = lastKnownGood
+	} else {
+		delete(payload, "lastKnownGood")
+	}
+	for key, value := range extra {
+		if value == nil {
+			delete(payload, key)
+		} else {
+			payload[key] = value
+		}
+	}
+	stateDir := filepath.Join(root, stateDirName)
+	if err := os.MkdirAll(stateDir, 0o755); err != nil {
+		return err
+	}
+	return atomicJSON(filepath.Join(stateDir, currentStateFile), payload)
+}
+
+func confirmVersion(root, version string) error {
+	state, _ := readCurrentState(root)
+	if state == nil {
+		state = map[string]any{}
+	}
+	delete(state, "pendingVersion")
+	state["version"] = version
+	state["confirmedAt"] = float64(time.Now().UnixNano()) / 1e9
+	if stateString(state, "lastKnownGood") == "" {
+		if previous := stateString(state, "previousVersion"); previous != "" {
+			state["lastKnownGood"] = previous
+		}
+	}
+	return atomicJSON(filepath.Join(root, stateDirName, currentStateFile), state)
+}
+
+func abortVersion(root, attempted string) bool {
+	state, _ := readCurrentState(root)
+	fallback := ""
+	if state != nil {
+		if value := stateString(state, "lastKnownGood"); value != "" {
+			fallback = value
+		} else if value := stateString(state, "previousVersion"); value != "" {
+			fallback = value
+		}
+	}
+	if fallback == "" || !hostkit.IsManagedVersionName(attempted) ||
+		strings.EqualFold(getVersionDir(root, fallback), getVersionDir(root, attempted)) {
+		return false
+	}
+	if !hostkit.IsVersionValid(root, fallback) {
+		return false
+	}
+	if err := writeCurrentState(root, fallback, "", nil); err != nil {
+		return false
+	}
+	os.RemoveAll(getVersionDir(root, attempted))
+	return true
+}
+
+func readTransaction(root string) map[string]any {
+	raw, err := os.ReadFile(filepath.Join(root, stateDirName, transactionF))
+	if err != nil {
+		return nil
+	}
+	var tx map[string]any
+	if json.Unmarshal(raw, &tx) != nil {
+		return nil
+	}
+	return tx
+}
+
+func txString(tx map[string]any, key string) string {
+	if tx == nil {
+		return ""
+	}
+	value, _ := tx[key].(string)
+	return value
+}
+
+func txBool(tx map[string]any, key string) bool {
+	if tx == nil {
+		return false
+	}
+	value, _ := tx[key].(bool)
+	return value
+}
+
+func startTransaction(root, targetVersion, sourceVersion, attemptID string) error {
+	now := float64(time.Now().UnixNano()) / 1e9
+	tx := map[string]any{
+		"attemptId":     attemptID,
+		"stage":         stageStaged,
+		"targetVersion": targetVersion,
+		"sourceVersion": sourceVersion,
+		"startTime":     now,
+		"updatedAt":     now,
+		"error":         nil,
+	}
+	stateDir := filepath.Join(root, stateDirName)
+	if err := os.MkdirAll(stateDir, 0o755); err != nil {
+		return err
+	}
+	return atomicJSON(filepath.Join(stateDir, transactionF), tx)
+}
+
+func updateTransaction(root, stage string, kwargs map[string]any) error {
+	tx := readTransaction(root)
+	if tx == nil {
+		tx = map[string]any{}
+	}
+	tx["stage"] = stage
+	tx["updatedAt"] = float64(time.Now().UnixNano()) / 1e9
+	for key, value := range kwargs {
+		tx[key] = value
+	}
+	return atomicJSON(filepath.Join(root, stateDirName, transactionF), tx)
+}
+
+// clearTransaction 终态清场；缺失不报错。
+func clearTransaction(root string) {
+	_ = os.Remove(filepath.Join(root, stateDirName, transactionF))
+}
+
+func readDataCompatibility(root string) (map[string]any, error) {
+	state, err := readCurrentState(root)
+	if err != nil {
+		return nil, err
+	}
+	if state == nil {
+		return nil, nil
+	}
+	compat, ok := state["dataCompatibility"].(map[string]any)
+	if !ok {
+		return nil, nil
+	}
+	return compat, nil
+}
+
+func writeDataCompatibility(root string, compatibility map[string]any) error {
+	state, _ := readCurrentState(root)
+	if state == nil {
+		state = map[string]any{}
+	}
+	state["dataCompatibility"] = compatibility
+	stateDir := filepath.Join(root, stateDirName)
+	if err := os.MkdirAll(stateDir, 0o755); err != nil {
+		return err
+	}
+	return atomicJSON(filepath.Join(root, stateDirName, currentStateFile), state)
+}
+
+func confirmablePrune(root string, minKeep int) []string {
+	all := hostkit.ListInstalledVersions(root)
+	state, _ := readCurrentState(root)
+	protected := map[string]bool{
+		stateString(state, "version"):       true,
+		stateString(state, "lastKnownGood"): true,
+	}
+	delete(protected, "")
+	if len(protected) < minKeep && len(all) > 0 {
+		slices.SortFunc(all, func(a, b string) int {
+			first, _ := os.Stat(getVersionDir(root, a))
+			second, _ := os.Stat(getVersionDir(root, b))
+			if first == nil || second == nil {
+				return 0
+			}
+			return second.ModTime().Compare(first.ModTime())
+		})
+		for _, version := range all {
+			if len(protected) >= minKeep {
+				break
+			}
+			protected[version] = true
+		}
+	}
+	var pruned []string
+	for _, version := range all {
+		if !protected[version] {
+			if os.RemoveAll(getVersionDir(root, version)) == nil {
+				pruned = append(pruned, version)
+			}
+		}
+	}
+	return pruned
+}
+
+func atomicJSON(target string, value any) error {
+	payload, err := json.MarshalIndent(value, "", "  ")
+	if err != nil {
+		return err
+	}
+	file, err := os.CreateTemp(filepath.Dir(target), filepath.Base(target)+".*.tmp")
+	if err != nil {
+		return err
+	}
+	name := file.Name()
+	defer os.Remove(name)
+	if _, err = file.Write(payload); err != nil {
+		file.Close()
+		return err
+	}
+	if err = file.Sync(); err != nil {
+		file.Close()
+		return err
+	}
+	if err = file.Close(); err != nil {
+		return err
+	}
+	return os.Rename(name, target)
+}

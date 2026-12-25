@@ -1,0 +1,65 @@
+/* 家庭库标签页共享样式（框架 fx-* 令牌化类，多标签组件复用；
+   通过 <style src> 引入，Vite 对同一文件去重） */
+
+.fx-empty-mini {
+  padding: 26px 20px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--text-dim);
+  background: var(--surface-inset);
+  border: 1px dashed var(--border-soft);
+  border-radius: var(--radius);
+  line-height: 1.8;
+}
+
+.wl-search {
+  flex: 1;
+  min-width: 120px;
+  height: 30px;
+  background: var(--input-bg);
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+  padding: 0 10px;
+  font-size: 12px;
+  color: var(--text-primary);
+  transition: var(--transition);
+  outline: none;
+  font-family: inherit;
+}
+.wl-search:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-a15); }
+
+.wl-pager { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+.wl-pager__btns { display: flex; gap: 4px; }
+.wl-pgbtn {
+  font-size: 10.5px;
+  padding: 3px 9px;
+  border-radius: 4px;
+  border: 1px solid var(--border-soft);
+  background: var(--surface-chip);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: var(--transition);
+  font-family: inherit;
+}
+.wl-pgbtn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.wl-pgbtn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* GitHub 入库热力图五级色（主题相关，双主题契约）。
+   0 级（无入库日）刻意**不逐字抄 GitHub**：GitHub 的空格色贴着它自家页面底色，
+   搬到本站的 --surface-inset 面板里对比度不足——浅色侧 #ebedf0 ≈ 面板底，
+   深色侧 #161b22 比面板底还暗，整片空格看起来「没有格子」。两级各加深/提亮
+   一档让空格可见，1-4 级保持 GitHub 原值（绿阶本身对比充分）。 */
+:root {
+  --gh-0: #e2e6ea;
+  --gh-1: #9be9a8;
+  --gh-2: #40c463;
+  --gh-3: #30a14e;
+  --gh-4: #216e39;
+}
+html.dark {
+  --gh-0: #252d36;
+  --gh-1: #0e4429;
+  --gh-2: #006d32;
+  --gh-3: #26a641;
+  --gh-4: #39d353;
+}

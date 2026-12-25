@@ -1,0 +1,108 @@
+# CI：Go 后端/宿主测试 + Linux 竞态检测 + 前端构建与单测。
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: 后端与桌面宿主（Go / Windows）
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      CGO_ENABLED: "0"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server-go/go.mod
+          cache-dependency-path: |
+            server-go/go.sum
+            desktop/windowhost/go.sum
+            desktop/updatehost/go.sum
+
+      - name: 共享模块与桌面宿主测试
+        run: |
+          cd shared/hostkit && go vet ./... && go test -count=1 ./...
+          cd ../../desktop/windowhost && go vet ./... && go test -count=1 ./...
+          cd ../updatehost && go vet ./... && go test -count=1 ./...
+
+      - name: 服务端测试
+        working-directory: server-go
+        run: |
+          go vet ./...
+          go test -count=1 -p 2 ./...
+
+  race:
+    name: 并发竞态检测（Go -race / Linux）
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CGO_ENABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server-go/go.mod
+          cache-dependency-path: server-go/go.sum
+
+      - name: 共享模块竞态测试
+        working-directory: shared/hostkit
+        run: go test -race -count=1 ./...
+
+      - name: 服务端核心并发包竞态测试
+        working-directory: server-go
+        run: >
+          go test -race -count=1
+          ./internal/store
+          ./internal/sched
+          ./internal/occupancy
+          ./internal/events
+          ./internal/eventstream
+          ./internal/access
+          ./internal/updateguard
+          ./internal/crawler
+          ./internal/backup
+          ./internal/plugins
+          ./cmd/releasetool
+
+  frontend:
+    name: 前端（Node ${{ matrix.node-version }}）
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # vite 8 + eslint 10 + Node 原生 TS 单元测试（node --test "tests/*.test.ts"）需 >=22.18 / 24.x。
+        node-version: ["22.x", "24.x"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: 安装依赖
+        working-directory: web
+        run: npm ci
+
+      - name: 构建
+        working-directory: web
+        run: npm run build
+
+      - name: 前端单元测试
+        working-directory: web
+        run: npm run test

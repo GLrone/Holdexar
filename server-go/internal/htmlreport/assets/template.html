@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>__REPORT_TITLE__</title>
+    <style>__REPORT_CSS__</style>
+</head>
+<body>
+    <nav class="navbar" id="navbar">
+        <div class="navbar-left">
+            <div class="logo-wrapper" onclick="openGuideModal()">
+                <img
+                    id="brandLogoImg"
+                    src="data:image/png;base64,__LOGO_LIGHT_B64__"
+                    data-dark="data:image/png;base64,__LOGO_LIGHT_B64__"
+                    data-light="data:image/png;base64,__LOGO_DARK_B64__"
+                    alt="Logo"
+                    class="logo-img"
+                >
+                <span class="logo">__BRAND_NAME__</span>
+            </div>
+            <button class="hamburger" onclick="toggleMenu()">☰</button>
+        </div>
+        <div class="nav-controls" id="navControls">
+            <input type="search" class="search-box" id="searchInput" aria-label="搜索报告" placeholder="搜索游戏、捆绑包或编号">
+            <div class="sort-buttons">
+                <div class="region-dropdown" id="sortDropdown">
+                    <button class="sort-dropdown-btn" id="sortDropdownBtn" onclick="toggleSortDropdown(event)">🧠 智能排序 ▼</button>
+                    <div class="region-dropdown-menu" id="sortMenu">
+                        <div class="region-option active" data-sort="smart" onclick="selectSort('smart', '🧠 智能排序')">
+                            <span class="name">🧠 智能排序</span>
+                        </div>
+                        <div class="region-option" data-sort="default" onclick="selectSort('default', '⭐ 史低优先')">
+                            <span class="name">⭐ 史低优先</span>
+                        </div>
+                        <div class="region-option" data-sort="diff_rate" onclick="selectSort('diff_rate', '📊 折价比例')">
+                            <span class="name">📊 折价比例</span>
+                        </div>
+                        <div class="region-option" data-sort="diff" onclick="selectSort('diff', '💰 差价最大')">
+                            <span class="name">💰 差价最大</span>
+                        </div>
+                        <div class="region-option" data-sort="price_asc" onclick="selectSort('price_asc', '💵 外区最低价')">
+                            <span class="name">💵 外区最低价</span>
+                        </div>
+                        <div class="region-option" data-sort="rate" onclick="selectSort('rate', '👍 好评优先')">
+                            <span class="name">👍 好评优先</span>
+                        </div>
+                        <div class="region-option" data-sort="discount" onclick="selectSort('discount', '🏷️ 折扣力度')">
+                            <span class="name">🏷️ 折扣力度</span>
+                        </div>
+                        <div class="region-option" data-sort="top100" onclick="selectSort('top100', '🔥 近期TOP100热榜')">
+                            <span class="name">🔥 近期TOP100热榜</span>
+                        </div>
+                        <div class="region-option" data-sort="new2026" onclick="selectSort('new2026', '📅 近期发售')">
+                            <span class="name">📅 近期发售</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="region-dropdown" id="regionDropdown">
+                    <button class="region-dropdown-btn" id="regionDropdownBtn" onclick="toggleRegionDropdown(event)">📉 地区低价 ▼</button>
+                    <div class="region-dropdown-menu" id="regionMenu"></div>
+                </div>
+                <button class="sort-btn" id="bundleToggleBtn" data-sort="bundle" onclick="toggleBundleMode()">📦 捆绑包</button>
+                <button class="sort-btn" id="layoutToggleBtn" onclick="toggleLayoutMode()" title="切换网格/列表视图">☰ 列表</button>
+                <button class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()" title="切换深浅主题">☀</button>
+            </div>
+            <span class="stats" id="stats">加载中...</span>
+            <!-- 移动端菜单内控件 -->
+            <div class="mobile-controls">
+                <a class="author-btn" id="authorBtnMobile" onclick="openAuthorPage()" style="__AUTHOR_BTN_STYLE__">
+                    <span class="author-icon"></span>
+                    <span class="author-text">__AUTHOR_LABEL__</span>
+                </a>
+                <button class="filter-main-btn" onclick="toggleFilterPanel()" id="mainFilterBtnMobile">
+                    <span class="filter-icon">⚙️</span> 高级筛选
+                    <span class="filter-badge" id="filterBadgeMobile" style="display:none;">0</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 高级筛选面板 -->
+    <div class="filter-panel-overlay" id="filterPanelOverlay" onclick="if(event.target===this) toggleFilterPanel()">
+        <div class="filter-panel" id="advancedFilterPanel">
+            <div class="filter-panel-header">
+                <h3>高级筛选</h3>
+                <button class="filter-panel-close" onclick="toggleFilterPanel()">✕</button>
+            </div>
+            <div class="filter-panel-body filter-modal">
+                <div class="filter-body">
+                    <!-- 基础过滤 -->
+                    <div class="filter-section">
+                        <div class="filter-section-title">基础过滤</div>
+                        <div class="filter-checkbox-group">
+                            <label class="filter-checkbox-label">
+                                <input type="checkbox" id="top3CheckPanel" checked>
+                                <span class="checkmark"></span>
+                                展示前三低价区
+                            </label>
+                            <label class="filter-checkbox-label">
+                                <input type="checkbox" id="onlyDiscountCheckPanel">
+                                <span class="checkmark"></span>
+                                仅看促销打折中
+                            </label>
+                            <label class="filter-checkbox-label">
+                                <input type="checkbox" id="hideOwnedCheckPanel">
+                                <span class="checkmark"></span>
+                                隐藏已拥有
+                            </label>
+                            <label class="filter-checkbox-label">
+                                <input type="checkbox" id="wishlistPriorityCheckPanel">
+                                <span class="checkmark"></span>
+                                关注和愿望单优先
+                            </label>
+                            <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #fff; margin-top: 8px; margin-bottom: 4px; flex-wrap: wrap;">
+                                <label class="filter-checkbox-label" style="margin: 0; padding-left: 24px; color: #fff; line-height: 1.2;">
+                                    <input type="checkbox" id="strictRegionCheck">
+                                    <span class="checkmark"></span>
+                                    绝对低价
+                                </label>
+                                <span style="color: #a3a3a3; margin-left: 4px;">差价容错</span>
+                                <input type="number" id="toleranceInput" class="filter-num-input" value="5" min="0" step="1" style="width: 50px; text-align: center; padding: 2px;">
+                                <span>元</span>
+                                <span style="font-size: 12px; color: #66c0f4;">(0 表示绝对低价)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 游戏分类过滤（Holdexar 新版能力） -->
+                    <div class="filter-section" id="filterTagSection">
+                        <div class="filter-section-title">游戏分类</div>
+                        <select id="filterTagSelect" class="filter-tag-select">
+                            <option value="0">全部分类</option>
+                        </select>
+                    </div>
+
+                    <!-- 史低状态过滤 -->
+                    <div class="filter-section">
+                        <div class="filter-section-title">史低状态</div>
+                        <div class="filter-checkbox-group">
+                            <label class="filter-checkbox-label">
+                                <input type="checkbox" id="hlNewCheck">
+                                <span class="checkmark" style="border-color: #0073e6;"></span>
+                                <span style="color: #66c0f4;">新史低</span>
+                            </label>
+                            <label class="filter-checkbox-label">
+                                <input type="checkbox" id="hlEqualCheck">
+                                <span class="checkmark" style="border-color: #a4d007;"></span>
+                                <span style="color: #a4d007;">史低</span>
+                            </label>
+                            <label class="filter-checkbox-label">
+                                <input type="checkbox" id="hlNonCheck">
+                                <span class="checkmark"></span>
+                                非史低
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 历史渠道与特性标记 -->
+                    <div class="filter-section">
+                        <div class="filter-section-title">渠道与特性</div>
+                        <div class="filter-checkbox-group">
+                            <label class="filter-checkbox-label">
+                                <input type="checkbox" id="onlyEpicCheck">
+                                <span class="checkmark"></span>
+                                EPIC 送过
+                            </label>
+                            <label class="filter-checkbox-label">
+                                <input type="checkbox" id="onlyHbCheck">
+                                <span class="checkmark"></span>
+                                HB 月包/慈善包
+                            </label>
+                            <label class="filter-checkbox-label">
+                                <input type="checkbox" id="onlyXgpCheck">
+                                <span class="checkmark"></span>
+                                XGP 在库
+                            </label>
+                            <label class="filter-checkbox-label">
+                                <input type="checkbox" id="onlyFamilyCheck">
+                                <span class="checkmark"></span>
+                                支持家庭共享
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 地区与价格范围过滤 -->
+                    <div class="filter-section">
+                        <div class="filter-section-title">价格范围 (指定地区)</div>
+                        <div class="filter-price-controls">
+                            <div class="filter-region-selector" onclick="toggleFilterRegionSelector(event)">
+                                <img id="filterPanelRegionFlag" src="https://flagcdn.com/20x15/cn.png" style="width:16px; height:12px; border-radius:2px;">
+                                <span id="filterPanelRegionName" style="font-size: 13px; color: #fff;">国区</span>
+                                <span style="font-size: 10px; color: #8f98a0; margin-left: auto;">▼</span>
+                            </div>
+                            <div class="filter-price-inputs">
+                                <input type="number" id="filterPriceMin" class="filter-num-input" placeholder="0">
+                                <span style="color: #8f98a0;">-</span>
+                                <input type="number" id="filterPriceMax" class="filter-num-input" placeholder="∞">
+                                <span class="filter-currency-label" id="filterCurrencyLabel">CNY</span>
+                            </div>
+                        </div>
+                        <div class="filter-region-popup" id="filterRegionPopup"></div>
+                    </div>
+
+                    <!-- 与国区差价 & 跨区低价赠礼 -->
+                    <div class="filter-section">
+                        <div class="filter-section-title" style="display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap;">
+                            <span>与国区差价 (基于选中地区)</span>
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; margin: 0; user-select: none;">
+                                    <input type="checkbox" id="giftFilterCheckbox" style="accent-color: #66c0f4; cursor: pointer; width: 13px; height: 13px; margin: 0; vertical-align: middle;">
+                                    <span style="color: #8f98a0; font-size: 11px; white-space: nowrap;">仅看可低价送国区(≤×1.15)</span>
+                                </label>
+                                <div class="filter-region-dropdown" id="diffTypeDropdown" style="position: relative;">
+                                    <div class="filter-region-selector" id="diffTypeSelectorBtn" onclick="toggleDiffTypeDropdown(event)" style="width: auto; min-width: 60px; padding: 4px 8px; font-size: 11px; display: flex; align-items: center; justify-content: space-between; gap: 4px;">
+                                        <span id="diffTypeSelectedName" style="color: #fff;">百分比</span>
+                                        <span style="font-size: 9px; color: #8f98a0; margin-left: 4px;">▼</span>
+                                    </div>
+                                    <div class="filter-region-popup" id="diffTypeMenu" style="width: 80px; position: absolute; top: 100%; right: 0; margin-top: 4px; display: none; grid-template-columns: 1fr; z-index: 1700; max-height: 120px; box-shadow: 0 4px 15px rgba(0,0,0,0.6);">
+                                        <div class="filter-region-popup-item active" data-value="percent" onclick="selectDiffType('percent', '百分比', event)">百分比</div>
+                                        <div class="filter-region-popup-item" data-value="absolute" onclick="selectDiffType('absolute', '绝对值', event)">绝对值</div>
+                                    </div>
+                                    <select id="diffTypeSelect" style="display: none;">
+                                        <option value="percent" selected>百分比</option>
+                                        <option value="absolute">绝对值</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="filter-price-controls">
+                            <div class="filter-price-inputs" style="width: 100%;">
+                                <input type="number" id="diffMin" class="filter-num-input" placeholder="最低差价" step="0.1">
+                                <span style="color: #8f98a0;">-</span>
+                                <input type="number" id="diffMax" class="filter-num-input" placeholder="最高差价" step="0.1">
+                                <span class="filter-currency-label" id="diffCurrencyLabel">%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 评测量范围 -->
+                    <div class="filter-section">
+                        <div class="filter-section-title">评测量范围</div>
+                        <div class="filter-price-controls">
+                            <div class="filter-price-inputs" style="width: 100%;">
+                                <input type="number" id="filterRcMin" class="filter-num-input" placeholder="0">
+                                <span style="color: #8f98a0;">-</span>
+                                <input type="number" id="filterRcMax" class="filter-num-input" placeholder="∞">
+                                <span class="filter-currency-label">条</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 好评率范围 -->
+                    <div class="filter-section">
+                        <div class="filter-section-title">好评率范围</div>
+                        <div class="filter-price-controls">
+                            <div class="filter-price-inputs" style="width: 100%;">
+                                <input type="number" id="filterRateMin" class="filter-num-input" placeholder="0" min="0" max="100">
+                                <span style="color: #8f98a0;">-</span>
+                                <input type="number" id="filterRateMax" class="filter-num-input" placeholder="100" min="0" max="100">
+                                <span class="filter-currency-label">%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="filter-panel-footer filter-buttons">
+                <button class="filter-btn-reset" onclick="resetAdvancedFilters()">重 置</button>
+                <button class="filter-btn-apply" onclick="applyAdvancedFilters()">应 用</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 双模式筛选工具栏 -->
+    <div class="filter-toolbar" id="filterToolbar" hidden>
+        <span class="filter-toolbar-label">
+            <img id="filterRegionFlag" src="" onerror="this.style.display='none'">
+            <span id="filterRegionName">地区</span>
+        </span>
+        <button class="filter-mode-btn active" id="filterModeGlobal" onclick="setFilterMode('global')">👑 全区最低</button>
+        <button class="filter-mode-btn" id="filterModeCheaper" onclick="setFilterMode('cheaper')">📉 比国区低</button>
+        <button class="filter-mode-btn" id="filterModeHighDiff" onclick="setFilterMode('highdiff')">💰 潜力大差价</button>
+        <button class="filter-close-btn" onclick="clearAllFilters()">✕ 清除</button>
+    </div>
+
+    <div class="report-container">
+        <section id="bundleView" hidden>
+            <h2 class="result-heading" id="bundleSearchHeading" hidden>相关捆绑包</h2>
+            <div class="bundle-grid" id="bundleGrid"></div>
+        </section>
+        <section id="gameView">
+            <h2 class="result-heading" id="gameSearchHeading" hidden>相关游戏</h2>
+            <div class="card-grid" id="cardGrid"></div>
+            <div class="loader" id="loader">正在加载更多...</div>
+        </section>
+        <footer class="footer">
+            <div id="genTime">报告生成时间: __GEN_TIME__ · 由 Holdexar 导出</div>
+        </footer>
+    </div>
+
+    <!-- PC端侧边浮窗（全区价格 + 相对国区折数/溢价 + 点击看赠礼分析） -->
+    <div class="popover" id="popover">
+        <div class="popover-header">
+            <img class="popover-cover" id="popoverCover" src="" alt="">
+            <span class="popover-title" id="popoverTitle"></span>
+            <button type="button" class="popover-close" aria-label="关闭游戏详情" onclick="closePopover()">✕</button>
+        </div>
+        <div class="popover-body">
+            <div class="regional-price-head">
+                <h3>全区价格</h3>
+                <div class="regional-price-controls" role="group" aria-label="游戏价格视图">
+                    <button type="button" data-price-mode="list" aria-pressed="true">价格列表</button>
+                    <button type="button" data-price-mode="chart" aria-pressed="false">柱状图</button>
+                </div>
+            </div>
+            <div data-price-list>
+                <div class="popover-grid" id="popoverGrid"></div>
+            </div>
+            <div class="regional-chart" data-price-chart hidden></div>
+            <div class="popover-footer" id="popoverFooter"></div>
+            <div id="storeQuotes" aria-live="polite"></div>
+            <details class="report-details" id="relatedBundles" hidden>
+                <summary id="relatedBundleTitle">关联捆绑包</summary>
+                <div id="relatedBundleList"></div>
+            </details>
+        </div>
+    </div>
+
+    <!-- Bundle 专用 Popover -->
+    <div class="popover bundle-popover" id="bundlePopover">
+        <div class="popover-header">
+            <img class="popover-cover" id="bundlePopoverCover" src="" alt="">
+            <span class="popover-title" id="bundlePopoverTitle"></span>
+            <button type="button" class="popover-close" aria-label="关闭捆绑包详情" onclick="closeBundlePopover()">✕</button>
+        </div>
+        <div class="popover-body">
+            <button type="button" class="report-back" id="bundleBackBtn" hidden>← 返回游戏价格</button>
+            <div class="bundle-status-bar" id="bundleStatusBar">
+                <span class="bundle-status-value" id="bundleStatusValue">-</span>
+                <span id="bundleCalcEntry" hidden><button type="button" id="bundleCalcBtn">补齐计算器</button></span>
+            </div>
+            <div class="regional-price-head">
+                <h3>全区价格</h3>
+                <div class="regional-price-controls" role="group" aria-label="捆绑包价格视图">
+                    <button type="button" data-price-mode="list" aria-pressed="true">价格列表</button>
+                    <button type="button" data-price-mode="chart" aria-pressed="false">柱状图</button>
+                </div>
+            </div>
+            <div data-price-list><div class="popover-grid" id="bundlePriceGrid"></div></div>
+            <div class="regional-chart" data-price-chart hidden></div>
+            <div class="bundle-game-section">
+                <div class="bundle-game-title">包内游戏 · <span id="bundleMemberCount"></span></div>
+                <div class="bundle-game-list" id="bundleGameList"></div>
+            </div>
+        </div>
+    </div>
+
+    <dialog class="report-calculator" id="bundleCalculator" aria-labelledby="bundleCalcTitle">
+        <div class="popover-header">
+            <h2 class="popover-title" id="bundleCalcTitle">补齐计算器</h2>
+            <form method="dialog">
+                <button type="submit" class="popover-close" aria-label="关闭补齐计算器">✕</button>
+            </form>
+        </div>
+        <div class="report-calculator-body">
+            <p class="calc-bundle-name" id="bundleCalcName"></p>
+            <div class="calc-row">
+                <span class="calc-label">选择地区</span>
+                <button type="button" class="friend-region-wrap" aria-haspopup="menu" aria-expanded="false" id="bundleCalcRegion" autofocus></button>
+            </div>
+            <div class="calc-row"><span class="calc-label">地区总价</span><output class="calc-result-foreign" id="bundleCalcForeign"></output></div>
+            <div class="calc-row"><span class="calc-label">换算人民币</span>
+                <output class="calc-result-cny" id="bundleCalcTotal" aria-live="polite"></output>
+                <button type="button" class="sort-btn" id="bundleCalcRun">计算</button>
+            </div>
+            <p id="bundleCalcNote" class="calc-hint-sub"></p>
+            <div class="calc-hint">点击封面排除不购买的游戏，再次点击恢复。</div>
+            <div class="calc-hint-sub">已自动排除主账号拥有和缺少游戏信息的项目。</div>
+            <div class="calc-games-grid" id="bundleCalcGames"></div>
+        </div>
+    </dialog>
+
+    <!-- PC端左下角悬浮控件 -->
+    <div class="floating-controls">
+        <a class="author-btn" id="authorBtnDesktop" onclick="openAuthorPage()" style="margin-bottom: 8px; __AUTHOR_BTN_STYLE__">
+            <span class="author-icon"></span>
+            <span class="author-text">__AUTHOR_LABEL__</span>
+        </a>
+        <button class="filter-main-btn" onclick="toggleFilterPanel()" id="mainFilterBtnDesktop">
+            <span class="filter-icon">⚙️</span>
+            高级筛选
+            <span class="filter-badge" id="filterBadgeDesktop" style="display:none;">0</span>
+        </button>
+    </div>
+
+    <button class="sync-btn" id="cartBtn" hidden title="打开购物车，可拖动位置">购物车 <span id="cartCount">0</span></button>
+    <div class="sync-modal-overlay" id="cartModalOverlay" onclick="if(event.target===this) closeCartModal()">
+        <div class="sync-modal" role="dialog" aria-modal="true" aria-labelledby="cartTitle">
+            <button class="sync-modal-close" onclick="closeCartModal()" aria-label="关闭">×</button>
+            <h3 class="sync-modal-title" id="cartTitle">购物车</h3>
+            <div id="cartItems"></div>
+            <p class="sync-label" id="cartTotal"></p>
+            <p class="sync-modal-desc" id="cartStatus" role="status"></p>
+            <div class="sync-modal-buttons">
+                <button class="sync-modal-btn" id="clearCart">清空</button>
+                <button class="sync-modal-btn" id="cartCheckoutBtn">加入 Steam 购物车</button>
+            </div>
+            <a class="guide-link" target="_blank" rel="noopener noreferrer" href="https://store.steampowered.com/cart/">前往 Steam 核对购物车 ↗</a>
+        </div>
+    </div>
+
+    <button class="sync-btn" id="syncBtn" onclick="openSyncModal()" title="同步 Steam 个人数据">
+        <span class="sync-icon"></span>
+        <span class="sync-text" id="syncBtnText">Steam数据绑定</span>
+    </button>
+
+    <div id="syncToast" class="sync-toast" role="status" aria-live="polite"></div>
+    <div class="sync-modal-overlay" id="syncModalOverlay" onclick="if(event.target===this) closeSyncModal()">
+        <div class="sync-modal">
+            <button class="sync-modal-close" onclick="closeSyncModal()">&times;</button>
+            <h3 class="sync-modal-title">
+                <span class="sync-icon"></span>
+                Steam 数据绑定
+            </h3>
+
+            <div class="assistant-bar" id="assistantBar">
+                <span id="helperStatus" class="helper-status">未连接油猴助手，请先安装以启用家庭组读取</span>
+                <div class="assistant-actions">
+                    <button type="button" class="sync-modal-link-btn helper-install-btn is-primary" id="installHelperBtn" onclick="installEmbeddedHelper()">安装油猴助手</button>
+                    <button type="button" class="sync-modal-link-btn" onclick="downloadHelper()">直接下载</button>
+                    <button type="button" class="sync-modal-link-btn" id="copyHelperBtn" onclick="copyEmbeddedHelper()">复制脚本</button>
+                    <button type="button" class="sync-modal-link-btn" onclick="openGuideModal()">说明</button>
+                </div>
+            </div>
+            <p id="syncStatus" class="sync-modal-desc sync-status-banner" role="status"></p>
+            <div class="apikey-section">
+                <div class="sync-label" style="margin-bottom:8px">🔑 API Key</div>
+                <div class="apikey-row">
+                    <input type="password" id="apikeyInput" class="apikey-input" placeholder="粘贴32位Key..." maxlength="32">
+                    <button class="apikey-save-btn" onclick="saveApiKey()">保存</button>
+                    <button class="apikey-jump-btn" onclick="window.open('https://steamcommunity.com/dev/apikey', '_blank')">跳转申请</button>
+                </div>
+                <div class="apikey-status disconnected" id="apikeyStatus">⚠️ 未配置</div>
+            </div>
+
+            <div class="sync-label-row">
+                <div class="sync-label">📡 账号管理 (支持批量粘贴)</div>
+                <a class="sync-family-btn" href="https://store.steampowered.com/account/familymanagement" target="_blank" rel="noopener noreferrer">打开家庭组 ↗</a>
+                <button type="button" class="sync-family-btn" id="readFamilyBtn" onclick="refreshFamilyGroupFromHelper()">读取家庭组</button>
+            </div>
+            <p id="familyStatus" class="sync-modal-desc family-status-banner" role="status"></p>
+            <p class="sync-modal-desc" style="margin-bottom: 8px;">
+                最多 6 人，首位为绿色主账号、其余为紫色家庭组。拖动排序或点击「家庭组」标签切换主账号；登录 Steam 后助手会自动填充家庭组。
+            </p>
+            <div class="friend-code-list" id="friendCodeList"></div>
+            <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+                <textarea id="friendCodeInput" placeholder="输入ID/好友码...&#10;支持多行粘贴" rows="2"
+                    class="sync-modal-textarea" style="flex:1; resize:vertical; min-height:42px; max-height:80px; margin-bottom:0;"></textarea>
+                <button class="sync-modal-link-btn" onclick="addFriendCodes()">添加</button>
+                <button class="sync-modal-link-btn" id="syncNow" onclick="fetchSteamData()">立即同步</button>
+            </div>
+
+            <hr class="sync-divider">
+
+            <div class="sync-label">📄 手动 JSON 导入</div>
+            <p class="sync-modal-desc">
+                无 API Key 时使用。复制接口内容粘贴：
+            </p>
+            <div style="display: flex; gap: 10px; margin-bottom: 12px;">
+                <a href="https://store.steampowered.com/dynamicstore/userdata/" target="_blank" class="sync-modal-link-btn" style="margin:0; flex:1; justify-content:center; padding: 10px 0;">
+                    🔗 打开数据接口
+                </a>
+                <button id="autoSyncUserdataBtn" class="sync-modal-link-btn" style="margin:0; flex:1; justify-content:center; padding: 10px 0; transition: all 0.3s;" onclick="toggleAutoSyncUserdataBtn()">
+                    ⏸ 脚本自动同步 (已关)
+                </button>
+            </div>
+            <textarea class="sync-modal-textarea" id="syncJsonInput" placeholder="在此粘贴 JSON 数据..." style="height:64px;"></textarea>
+
+            <div class="sync-modal-buttons">
+                <button class="sync-modal-btn self" onclick="showPrivacyModal('self')">🟢 验证为自己</button>
+                <button class="sync-modal-btn family" onclick="showPrivacyModal('family')">🟣 验证为家庭</button>
+            </div>
+            <button class="clear-wishlist-btn" onclick="clearWishlist()">清空愿望单缓存</button>
+        </div>
+    </div>
+
+    <!-- 隐私声明弹窗 -->
+    <div class="privacy-modal-overlay" id="privacyModalOverlay">
+        <div class="privacy-modal">
+            <h3 class="privacy-modal-title">⚠️ 隐私安全提示</h3>
+            <div class="privacy-modal-body">
+                只导入游戏、愿望单和已购包编号。手动导入的数据保存在当前浏览器，连接助手后可在报告间共享收藏、愿望单和已购包。在线同步会向 Steam 请求数据，请只打开可信来源的报告。
+            </div>
+            <div class="privacy-modal-buttons">
+                <button class="privacy-btn cancel" onclick="closePrivacyModal()">取消</button>
+                <button class="privacy-btn confirm" id="privacyConfirmBtn" disabled>确认导入 (3s)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新手引导模态框 -->
+    <div class="guide-modal-overlay" id="guideModal" onclick="if(event.target===this) closeGuideModal()">
+        <div class="guide-modal">
+            <h2 class="guide-modal-title">🛠️ 插件配置指南</h2>
+            <div class="guide-step">
+                <span class="guide-step-num">1</span>
+                <span class="guide-step-title">安装 <a href="https://www.tampermonkey.net/" target="_blank" class="guide-link">Tampermonkey (篡改猴)</a> 插件</span>
+                <div class="guide-step-desc">点击上方链接前往官网下载，或在浏览器扩展商店搜索 "Tampermonkey" 并安装。</div>
+            </div>
+            <div class="guide-step">
+                <span class="guide-step-num">2</span>
+                <span class="guide-step-title">安装内嵌的 Steam 助手脚本</span>
+                <div class="guide-step-desc">油猴助手已直接内嵌在本报告中：打开右下角「Steam 数据绑定」，点击顶部<strong>「安装油猴助手」</strong>即可。在线预览页会自动跳转油猴安装界面（未触发接管则自动下载）；离线本地 HTML 会自动下载 <code>Steam-Helper.user.js</code>（也可点「复制脚本」直接粘贴新建）。将下载的文件拖入油猴管理面板完成安装后，刷新本报告即可生效。</div>
+            </div>
+            <div class="guide-step highlight">
+                <span class="guide-step-num">3</span>
+                <span class="guide-step-title">关键设置 ⚠️</span>
+                <div class="guide-step-desc">
+                    在浏览器扩展管理页找到 Tampermonkey，点击<strong>「详细信息」</strong>，<br>
+                    <span class="guide-highlight-text">勾选「允许访问文件 URL」(Allow access to file URLs)</span><br><br>
+                    请使用安装了最新助手的浏览器登录 Steam 后重新打开报告。无需配置 API Key 即可自动读取已登录账号的家庭组成员；配置 API Key 后可进一步同步各成员游戏库与愿望单。
+                </div>
+            </div>
+            <button class="guide-close-btn" onclick="closeGuideModal()">我知道了</button>
+        </div>
+    </div>
+
+    <!-- 赠礼三级窗口（升级为 Steam ×1.15 实付双轨规则） -->
+    <div id="giftingPopup" class="popover gifting-popup"></div>
+
+    <script id="holdexar-report-data" type="application/json">__REPORT_DATA__</script>
+    <script id="holdexar-helper-userscript" type="text/plain">__HELPER_USERSCRIPT__</script>
+    <script type="module">__REPORT_JS__</script>
+</body>
+</html>

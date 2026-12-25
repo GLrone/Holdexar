@@ -1,0 +1,55 @@
+# ── Build & Release outputs ──
+build/
+dist/
+release/
+*.exe
+
+# ── Node / Frontend ──
+node_modules/
+web/dist/
+web/.eslintcache
+web/node_modules/
+dist-ssr/
+*.local
+*.tsbuildinfo
+coverage/
+stats.html
+
+# ── Playwright / E2E ──
+playwright-report/
+test-results/
+
+# ── Runtime data, databases & local keys ──
+data/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite3
+*.log
+*.pid
+secret.salt
+secret.master
+secret.master.staging
+secret.machine.key
+
+# ── Secrets & credentials ──
+.env
+.env.*
+!.env.example
+mail.ini
+secrets/
+
+# ── Optional runtime assets ──
+assets/clash/
+
+# ── Editors / OS ──
+.idea/
+.vscode/
+Thumbs.db
+.DS_Store
+desktop.ini
+~$*
+*.bak
+*.orig
+*.swp
+*.tmp
